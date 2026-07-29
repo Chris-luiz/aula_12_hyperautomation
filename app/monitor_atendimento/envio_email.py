@@ -8,13 +8,12 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
 
-# Carrega o .env da raiz do projeto
-load_dotenv(
-    Path(__file__).parent.parent / ".env"
-)
+# Carrega o .env da pasta app do projeto
+ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(ENV_PATH)
 
-EMAIL = os.getenv("EMAIL")
-SENHA_APP = os.getenv("SENHA_APP")
+EMAIL = os.getenv("EMAIL") or os.getenv("EMAIL_REMETENTE")
+SENHA_APP = os.getenv("SENHA_APP") or os.getenv("EMAIL_SENHA")
 
 
 def enviar_confirmacao(destinatario):

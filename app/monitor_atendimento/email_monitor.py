@@ -4,28 +4,34 @@ from email.header import decode_header
 import os
 import socket
 from email.utils import parseaddr
+from email.utils import parseaddr
+from pathlib import Path
+import sys
 
-from envio_email import (
+APP_ROOT = Path(__file__).resolve().parents[1]
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from monitor_atendimento.envio_email import (
     enviar_confirmacao,
     enviar_pendencia
 )
 
 from dotenv import load_dotenv
-from pathlib import Path
 
-from drive import (
+from monitor_atendimento.drive import (
     autenticar_google_drive,
     upload_arquivo,
+    criar_pasta_cliente,
     PASTA_DOCUMENTOS_OK,
     PASTA_DOCUMENTOS_PENDENTES
 )
 
-load_dotenv(
-    Path(__file__).parent.parent / ".env"
-)
+ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(ENV_PATH)
 
-EMAIL = os.getenv("EMAIL")
-SENHA_APP = os.getenv("SENHA_APP")
+EMAIL = os.getenv("EMAIL") or os.getenv("EMAIL_REMETENTE")
+SENHA_APP = os.getenv("SENHA_APP") or os.getenv("EMAIL_SENHA")
 
 print("EMAIL carregado:", EMAIL)
 print(
@@ -68,6 +74,23 @@ def conectar_email():
 
     return mail
 
+def extrair_nome_cliente(remetente):
+
+    nome, email = parseaddr(remetente)
+
+    if nome:
+        return nome.strip()
+
+    return email.split("@")[0]
+
+
+
+    # remetente = mensagem.get("From")
+    # nome_cliente = extrair_nome_cliente(remetente)
+
+    # print(
+    #     f"Cliente identificado: {nome_cliente}"
+    # )
 
 def decodificar_texto(texto):
 
@@ -115,6 +138,46 @@ def documentacao_completa(
         and encontrou_comprovante
     )
 
+def documentos_faltantes(lista_arquivos):
+
+    documentos = {
+        "RG": False,
+        "CPF": False,
+        "COMPROVANTE DE RESIDENCIA": False
+    }
+
+
+    for arquivo in lista_arquivos:
+
+        nome = arquivo.upper()
+
+
+        if "RG" in nome:
+            documentos["RG"] = True
+
+
+        if "CPF" in nome:
+            documentos["CPF"] = True
+
+
+        if (
+            "COMPROVANTE" in nome
+            or "RESIDENCIA" in nome
+        ):
+            documentos["COMPROVANTE DE RESIDENCIA"] = True
+
+
+
+    faltantes = []
+
+
+    for documento, encontrado in documentos.items():
+
+        if not encontrado:
+            faltantes.append(documento)
+
+
+    return faltantes
 
 def baixar_anexos_pdf(mail):
 
@@ -180,10 +243,15 @@ def baixar_anexos_pdf(mail):
             "Atendimento - Documentação Completa"
             not in assunto
         ):
-            print(
-                f"Ignorando e-mail: {assunto}"
-            )
             continue
+
+        nome_cliente = extrair_nome_cliente(
+            remetente
+        )
+
+        print(
+            f"Cliente identificado: {nome_cliente}"
+        )
 
         print("\n" + "=" * 50)
         print(f"Assunto: {assunto}")
@@ -279,8 +347,10 @@ def baixar_anexos_pdf(mail):
                     email_cliente
                 )
 
-                pasta_destino = (
-                    PASTA_DOCUMENTOS_OK
+                pasta_cliente = criar_pasta_cliente(
+                    service,
+                    nome_cliente,
+                    "Encaminhados"
                 )
 
             else:
@@ -291,34 +361,31 @@ def baixar_anexos_pdf(mail):
                 nome, email_cliente = parseaddr(
                     remetente
                 )
-                documentos_faltantes = []
-                nomes = [
-                    a.lower()
-                    for a in arquivos_baixados
-                ]
-                if not any("rg" in a for a in nomes):
-                    documentos_faltantes.append("RG")
-
-                if not any("cpf" in a for a in nomes):
-                    documentos_faltantes.append("CPF")
-                
-                if not any(
-                    "comprovante" in a
-                    for a in nomes
-                ):
-                    documentos_faltantes.append(
-                    "Comprovante de Residência"
+                faltantes = documentos_faltantes(
+                    arquivos_baixados
                 )
+
+                print(
+                    "Documentos faltantes:"
+                )
+
+                for doc in faltantes:
+                    print(
+                        f"- {doc}"
+                    )
+
                 print(
                     f"Enviando pendência para: {email_cliente}"
                 )
                 enviar_pendencia(
                     email_cliente,
-                    documentos_faltantes
+                    faltantes
                 )
 
-                pasta_destino = (
-                    PASTA_DOCUMENTOS_PENDENTES
+                pasta_cliente = criar_pasta_cliente(
+                    service,
+                    nome_cliente,
+                    "Documentos_Pendentes"
                 )
 
             for arquivo in arquivos_baixados:
@@ -331,7 +398,7 @@ def baixar_anexos_pdf(mail):
                 upload_arquivo(
                     service,
                     caminho,
-                    pasta_destino
+                    pasta_cliente
                 )
 
             mail.store(
@@ -349,7 +416,7 @@ def baixar_anexos_pdf(mail):
         print("=" * 50)
 
 
-def main():
+def processar_emails():
 
     try:
 
@@ -370,6 +437,10 @@ def main():
         print(
             f"\nErro: {erro}"
         )
+
+
+def main():
+    processar_emails()
 
 
 if __name__ == "__main__":

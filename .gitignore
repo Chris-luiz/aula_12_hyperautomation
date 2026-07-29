@@ -5,3 +5,18 @@
 __pycache__/
 *.py[cod]
 *$py.class
+token.pickle
+
+# Google OAuth
+client_secret.json
+token.pickle
+
+# Variáveis de ambiente
+.env
+
+# Arquivos baixados
+downloads/
+
+# Cache Python
+__pycache__/
+*.pyc
