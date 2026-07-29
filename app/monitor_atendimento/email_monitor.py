@@ -24,7 +24,8 @@ from monitor_atendimento.drive import (
     upload_arquivo,
     criar_pasta_cliente,
     PASTA_DOCUMENTOS_OK,
-    PASTA_DOCUMENTOS_PENDENTES
+    PASTA_DOCUMENTOS_PENDENTES,
+    PASTA_ENCAMINHADOS
 )
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
@@ -350,7 +351,7 @@ def baixar_anexos_pdf(mail):
                 pasta_cliente = criar_pasta_cliente(
                     service,
                     nome_cliente,
-                    "Encaminhados"
+                    PASTA_ENCAMINHADOS
                 )
 
             else:
@@ -385,7 +386,7 @@ def baixar_anexos_pdf(mail):
                 pasta_cliente = criar_pasta_cliente(
                     service,
                     nome_cliente,
-                    "Documentos_Pendentes"
+                    PASTA_DOCUMENTOS_PENDENTES
                 )
 
             for arquivo in arquivos_baixados:

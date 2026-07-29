@@ -12,6 +12,7 @@ SCOPES = [
 
 PASTA_DOCUMENTOS_OK = "1bsTPbIwscXfwFdlk7Nf4_5CvtaOqsoXU"
 PASTA_DOCUMENTOS_PENDENTES = "1Hz8VRIPzTWHS5CjXwb9BrE7Ev5wALW9P"
+PASTA_ENCAMINHADOS = "1_MDTTzM00RNQz7MhT0GrZjmh8ILQR_N8"
 
 
 def autenticar_google_drive():
@@ -71,69 +72,111 @@ def upload_arquivo(
         f"Upload realizado: {arquivo['name']}"
     )
 
+# def criar_pasta_cliente(
+#     service,
+#     nome_cliente,
+#     pasta_principal="Encaminhados"
+# ):
+
+#     nome_pasta = nome_cliente.strip()
+
+#     query = (
+#         f"name='{pasta_principal}' "
+#         "and mimeType='application/vnd.google-apps.folder'"
+#     )
+
+#     resultado = service.files().list(
+#         q=query,
+#         spaces="drive",
+#         fields="files(id,name)"
+#     ).execute()
+
+#     pastas = resultado.get("files", [])
+
+#     if not pastas:
+#         raise Exception(
+#             f"Pasta {pasta_principal} não encontrada"
+#         )
+
+#     pasta_pai_id = pastas[0]["id"]
+
+#     query_cliente = (
+#         f"name='{nome_pasta}' "
+#         f"and '{pasta_pai_id}' in parents "
+#         "and mimeType='application/vnd.google-apps.folder'"
+#     )
+
+#     resultado = service.files().list(
+#         q=query_cliente,
+#         spaces="drive",
+#         fields="files(id,name)"
+#     ).execute()
+
+#     clientes = resultado.get(
+#         "files",
+#         []
+#     )
+
+#     if clientes:
+#         return clientes[0]["id"]
+
+#     metadata = {
+#         "name": nome_pasta,
+#         "mimeType": "application/vnd.google-apps.folder",
+#         "parents": [
+#             pasta_pai_id
+#         ]
+#     }
+
+#     pasta = service.files().create(
+#         body=metadata,
+#         fields="id"
+#     ).execute()
+
+#     print(
+#         f"Pasta criada: {nome_pasta}"
+#     )
+
+#     return pasta["id"]
 def criar_pasta_cliente(
     service,
     nome_cliente,
-    pasta_principal="Encaminhados"
+    pasta_pai_id
 ):
 
-    nome_pasta = nome_cliente.strip()
-
     query = (
-        f"name='{pasta_principal}' "
-        "and mimeType='application/vnd.google-apps.folder'"
+        f"name='{nome_cliente}' "
+        f"and '{pasta_pai_id}' in parents "
+        "and mimeType='application/vnd.google-apps.folder' "
+        "and trashed=false"
     )
 
     resultado = service.files().list(
         q=query,
-        spaces="drive",
         fields="files(id,name)"
     ).execute()
 
-    pastas = resultado.get("files", [])
-
-    if not pastas:
-        raise Exception(
-            f"Pasta {pasta_principal} não encontrada"
-        )
-
-    pasta_pai_id = pastas[0]["id"]
-
-    query_cliente = (
-        f"name='{nome_pasta}' "
-        f"and '{pasta_pai_id}' in parents "
-        "and mimeType='application/vnd.google-apps.folder'"
-    )
-
-    resultado = service.files().list(
-        q=query_cliente,
-        spaces="drive",
-        fields="files(id,name)"
-    ).execute()
-
-    clientes = resultado.get(
+    pastas = resultado.get(
         "files",
         []
     )
 
-    if clientes:
-        return clientes[0]["id"]
+    if pastas:
+        return pastas[0]["id"]
 
     metadata = {
-        "name": nome_pasta,
+        "name": nome_cliente,
         "mimeType": "application/vnd.google-apps.folder",
-        "parents": [
-            pasta_pai_id
-        ]
+        "parents": [pasta_pai_id]
     }
 
     pasta = service.files().create(
         body=metadata,
-        fields="id"
+        fields="id,name"
     ).execute()
 
     print(
-        f"Pasta criada: {nome_pasta}"
+        f"Pasta criada: {nome_cliente}"
     )
 
     return pasta["id"]
