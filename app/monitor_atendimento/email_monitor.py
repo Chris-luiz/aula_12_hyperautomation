@@ -182,7 +182,8 @@ def documentos_faltantes(lista_arquivos):
 
 def baixar_anexos_pdf(mail):
 
-    LIMITE_EMAILS = 10
+    LIMITE_EMAILS = 30
+    # LIMITE_EMAILS = 10
 
     os.makedirs(
         PASTA_DOWNLOAD,
